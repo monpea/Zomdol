@@ -716,6 +716,7 @@ html.rg-lock,html.rg-lock body{overflow:hidden}
 .rg-stage.mfull{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;max-height:none;aspect-ratio:auto;z-index:300;margin:0;border:0}
 .rg-stage.mfull.rot{left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 .rg-stage.mfull .rg-cast{height:54%;bottom:4%}
+.rg-stage.mfull .rg-j{top:56%}
 .rg-stage.mfull .rg-top{padding:8px 12px}
 /* 목차 */
 .tgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:start}
@@ -1399,7 +1400,7 @@ const GRP=[
  {id:"zerog",name:"ZeroG",c:"#8aa8ff",c2:"#c9a8ff",chg:false,mem:[["seo","서우현"],["baek","백시헌"],["yoon","윤도겸"],["chen","천칭예"]]}];
 const DIFF=["EASY","NORMAL","HARD"];
 const SPEED=[["느리게",1500],["보통",1150],["빠르게",850]];
-const WIN={P:50,G:95,D:140},WT={P:1,G:.7,D:.4,M:0},JT={P:"PERFECT",G:"GREAT",D:"GOOD",M:"MISS"};
+const WIN={P:70,G:125,D:180},WT={P:1,G:.7,D:.4,M:0},JT={P:"PERFECT",G:"GREAT",D:"GOOD",M:"MISS"};
 const KMODE=[{n:"영어 키",lab:["D","F","J","K"],map:{KeyD:0,KeyF:1,KeyJ:2,KeyK:3}},{n:"방향키 + 스페이스",lab:["←","↓","SPACE","↑","→"],map:{ArrowLeft:0,ArrowDown:1,Space:2,ArrowUp:3,ArrowRight:4}}];
 const NL=()=>KMODE[st.km].lab.length;
 const NEED={combo:50,score:300000};
@@ -1463,7 +1464,7 @@ const mFullOff=()=>{stage.classList.remove("mfull","rot");document.documentEleme
  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}};
 addEventListener("resize",rotFix);document.addEventListener("fullscreenchange",rotFix);
 new ResizeObserver(()=>{if(!stage.hidden)resize()}).observe(stage);
-const lanes=()=>{const n=NL(),narrow=W/H<1.1;const lw=narrow?W*.94:Math.min(W*(n===5?.5:.42),(n===5?620:520)*dpr);return{n,x0:(W-lw)/2,lw,w:lw/n,jy:H*.84}};
+const lanes=()=>{const n=NL(),narrow=W/H<1.1;const lw=narrow?W*.94:Math.min(W*(n===5?.5:.42),(n===5?620:520)*dpr);return{n,x0:(W-lw)/2,lw,w:lw/n,jy:H*(stage.classList.contains("mfull")?.7:.84)}};
 const setup=()=>{
  G=GRP[st.g];D=DATA[G.id];
  stage.style.setProperty("--gc",G.c);stage.style.setProperty("--gc2",G.c2);stage.classList.remove("chg");
