@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>홍보 영상에 내 카드 넣기 · 좀비도 아이돌 할 수 있나요?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0710;--panel:#160e1f;--line:#2c1f3a;--ink:#f1e9f7;--dim:#a796b8;--pink:#ff3d9a;--violet:#9b5cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#2a1240,transparent),var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif}
+header{padding:20px max(4vw,16px) 6px}
+h1{margin:0;font-size:clamp(20px,2.6vw,28px);line-height:1.15}
+header p{margin:6px 0 0;color:var(--dim);font-size:14px;max-width:80ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:14px max(4vw,16px) 40px;max-width:1600px}
+html.emb body{background:transparent}html.emb header{display:none}html.emb main{padding:6px 0 10px}
+.stage{align-self:start;position:sticky;top:10px}
+canvas#cv{width:100%;aspect-ratio:16/9;display:block;border-radius:8px;box-shadow:0 0 0 1px #3a2550,0 20px 60px -20px #9b5cff66;background:#000}
+.ctrl{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ctrl input[type=range]{flex:1 1 200px}
+.time{font:14px "Share Tech Mono",monospace;color:var(--dim);min-width:120px}
+.tl{position:relative;height:10px;margin-top:6px;border-radius:5px;background:#24163a;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--pink),var(--violet))}
+.hint{color:var(--dim);font-size:13px;margin-top:6px}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{margin:0 0 10px;font-size:15px;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{font-size:13px;color:var(--dim)}
+.field{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+select{font:inherit;font-size:16px;background:#0e0814;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+input[type=range]{accent-color:var(--pink);width:100%}
+button,.btn{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#24163a;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--violet)}
+button:disabled{opacity:.5;cursor:default}
+button.hot{background:linear-gradient(90deg,var(--pink),var(--violet));border:0;color:#fff}
+button.on{border-color:var(--pink);color:#fff;background:#3a1a40}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.seg{display:flex;gap:6px}.seg button{flex:1;justify-content:center}
+.muted{color:var(--dim);font-size:13px;margin:0}
+.rec{color:#ff6d6d;font-weight:700}
+.file{font-size:13px;color:#fff;word-break:break-all}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:min(92vw,760px);width:100%}
+.modal video{width:100%;border-radius:6px;display:block;margin:10px 0;background:#000}
+.drop{border:1.5px dashed #4a3666;border-radius:10px;padding:14px;text-align:center;color:var(--dim);font-size:13px}
+.drop.over{border-color:var(--pink);color:#fff}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+</style>
+</head>
+<body>
+<script>if(window.parent!==window)document.documentElement.classList.add("emb")</script>
+<header>
+<h1>홍보 영상에 내 카드 넣기</h1>
+<p>ENTER 편집기에서 저장한 카드 영상(또는 이미지)을 넣으면, 홍보 영상의 {user} 장면이 당신의 카드로 바뀌어요. 마지막에 '홍보 영상 저장'을 누르면 음악까지 포함한 전체 영상이 저장돼요.</p>
+</header>
+<main>
+<div class="stage">
+<canvas id="cv" width="1920" height="1080"></canvas>
+<div class="tl" aria-hidden="true"><i id="seg"></i></div>
+<div class="ctrl">
+<button class="hot" id="play">▶ 재생</button>
+<button id="jump">{user} 장면부터</button>
+<input type="range" id="scrub" min="0" max="78.7" step="0.01" value="69" aria-label="재생 위치">
+<span class="time" id="time">0.00 / 0.00</span>
+</div>
+<div class="hint">분홍 막대가 바뀌는 구간이에요. 미리보기는 소리와 함께 재생돼요.</div>
+</div>
+<aside>
+<div class="card">
+<h2>1. 내 카드 넣기</h2>
+<div class="drop" id="drop">카드 영상(MP4·WebM) 또는 이미지(PNG·JPG)를<br>여기에 끌어다 놓거나 아래 버튼으로 골라 주세요.</div>
+<div class="row"><button class="hot" id="pick">파일 고르기</button><button id="clear">빼기</button></div>
+<p class="file" id="fname">아직 넣은 파일이 없어요. (지금은 원래 {user} 장면이 나와요)</p>
+</div>
+<div class="card">
+<h2>2. 맞추기</h2>
+<div class="field" id="offRow"><label for="off">카드 영상에서 쓸 부분 <span id="offv"></span></label><input type="range" id="off" min="0" max="0" step="0.01" value="0"></div>
+<p class="muted" id="offHint">{user} 장면은 약 3.8초예요. 기본값은 카드 영상의 마지막 3.8초(글자와 스탯이 다 뜬 부분)예요.</p>
+<div class="field"><label for="zoom">확대</label><input type="range" id="zoom" min="1" max="1.6" step="0.01" value="1"></div>
+<div class="field"><label for="fx">장면 전환</label><select id="fx"><option value="cut">바로 바뀜</option><option value="flash" selected>하얀 섬광</option><option value="glitch">글리치</option></select></div>
+</div>
+<div class="card">
+<h2>3. 홍보 영상 저장</h2>
+<div class="row"><button class="hot" id="rec">● 홍보 영상 저장</button></div>
+<p class="muted" id="recInfo">영상 길이만큼(약 1분 19초) 처음부터 재생하면서 저장해요. 그동안 이 탭을 앞에 띄워 두세요. 브라우저에 따라 MP4 또는 WebM으로 저장돼요.</p>
+</div>
+</aside>
+</main>
+<div class="modal" id="modal"><div class="box">
+<strong>홍보 영상 완성</strong>
+<p class="muted" id="mInfo"></p>
+<video id="outV" controls playsinline></video>
+<div class="row"><a class="btn" id="dl" download="zomdol-promo.webm">파일로 받기</a><button id="closeM">닫기</button></div>
+</div></div>
+<input type="file" id="fIn" accept="video/*,image/*" hidden>
+<video id="pv" src="video/promo.mp4" preload="auto" playsinline hidden></video>
+<video id="uv" muted playsinline preload="auto" hidden></video>
+<script>
+{
+const W=1920,H=1080,A=67.2,B=71.033,SEG=B-A;
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),pv=$('pv'),uv=$('uv');
+const last=document.createElement('canvas'),LW=960,LH=540;last.width=LW;last.height=LH;const lx=last.getContext('2d');let hasLast=false;
+let user=null,playing=false,recState=null,ac=null,dest=null,dlNs=null,lastVid=null,uvReady=false;
+if(window.claude&&claude.use)claude.use('downloads').then(n=>{dlNs=n;}).catch(()=>{});
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const fmt=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');};
+const R=(()=>{let a=7;return()=>{a|=0;a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296;};})();
+function cover(src,sw,sh,z){const b=Math.max(W/sw,H/sh)*z,w=sw*b,h=sh*b;ctx.drawImage(src,(W-w)/2,(H-h)/2,w,h);}
+function uTime(t){return cl(+$('off').value+(t-A),0,Math.max(0,(uv.duration||0)-.03));}
+function draw(){const t=pv.currentTime,inSeg=user&&t>=A&&t<B;
+  if(inSeg){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);const z=+$('zoom').value;
+    if(user.kind==='img')cover(user.el,user.el.naturalWidth,user.el.naturalHeight,z+.04*cl((t-A)/SEG));
+    else if(uv.readyState>=2&&!uv.seeking){cover(uv,uv.videoWidth,uv.videoHeight,z);lx.drawImage(cv,0,0,LW,LH);hasLast=true;}else if(hasLast)ctx.drawImage(last,0,0,W,H);
+    const fx=$('fx').value,e=Math.min(t-A,B-t);
+    if(fx==='flash'&&e<.22){ctx.fillStyle=`rgba(255,255,255,${1-e/.22})`;ctx.fillRect(0,0,W,H);}
+    if(fx==='glitch'&&e<.3){const k=1-e/.3;for(let i=0;i<14;i++){const y=R()*H,h=6+R()*50,dx=(R()-.5)*220*k;ctx.drawImage(cv,0,y,W,h,dx,y,W,h);ctx.fillStyle=i%2?'rgba(255,20,60,.28)':'rgba(60,220,255,.22)';ctx.fillRect(0,y,W,h*.3);}}
+  }else if(pv.readyState>=2)ctx.drawImage(pv,0,0,W,H);
+  else{ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.fillStyle='#8c7aa3';ctx.font='40px "Share Tech Mono",monospace';ctx.textAlign='center';ctx.fillText('LOADING…',W/2,H/2);}
+  $('time').textContent=fmt(t)+' / '+fmt(pv.duration||0);if(!$('scrub').matches(':active'))$('scrub').value=t;}
+function syncUser(){if(!user||user.kind!=='vid')return;const t=pv.currentTime;
+  if(t>=A&&t<B){const want=uTime(t);if(!pv.paused){if(uv.paused){uv.currentTime=want;uv.play().catch(()=>{});}else if(Math.abs(uv.currentTime-want)>.4)uv.currentTime=want;}else{uv.pause();if(Math.abs(uv.currentTime-want)>.03)uv.currentTime=want;}}
+  else if(!uv.paused)uv.pause();}
+function tick(){syncUser();draw();if(!pv.paused||recState)requestAnimationFrame(tick);}
+function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();const s=ac.createMediaElementSource(pv);dest=ac.createMediaStreamDestination();s.connect(ac.destination);s.connect(dest);}catch(e){ac=null;}}
+function play(){if(recState)return;audio();if(ac&&ac.state==='suspended')ac.resume();if(pv.ended||pv.currentTime>=pv.duration-.05)pv.currentTime=0;pv.play().then(()=>{playing=true;$('play').textContent='❚❚ 멈춤';requestAnimationFrame(tick);}).catch(()=>{});}
+function pause(){pv.pause();uv.pause();playing=false;$('play').textContent='▶ 재생';syncUser();draw();}
+pv.addEventListener('loadedmetadata',()=>{$('scrub').max=pv.duration;pv.currentTime=69;const s=$('seg');s.style.left=(A/pv.duration*100)+'%';s.style.width=(SEG/pv.duration*100)+'%';});
+pv.addEventListener('seeked',()=>{syncUser();draw();});pv.addEventListener('loadeddata',draw);
+pv.addEventListener('ended',()=>{playing=false;$('play').textContent='▶ 재생';uv.pause();if(recState)finishRec();});
+uv.addEventListener('seeked',draw);uv.addEventListener('loadeddata',draw);
+$('play').onclick=()=>pv.paused?play():pause();
+$('jump').onclick=()=>{if(recState)return;pv.currentTime=Math.max(0,A-1.6);play();};
+$('scrub').oninput=e=>{if(recState)return;if(!pv.paused)pause();pv.currentTime=+e.target.value;};
+['off','zoom','fx'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='off')$('offv').textContent='('+(+$('off').value).toFixed(2)+'초부터)';if(pv.paused&&pv.currentTime<A||pv.currentTime>=B&&pv.paused){if(id!=='fx')pv.currentTime=A+SEG*.6;}else{syncUser();draw();}}));
+function setFile(f){if(!f)return;if(user&&user.url)URL.revokeObjectURL(user.url);const url=URL.createObjectURL(f);
+  if(f.type.startsWith('image/')){const im=new Image();im.onload=()=>{user={kind:'img',el:im,url};$('offRow').style.display='none';$('offHint').style.display='none';$('fname').textContent='이미지: '+f.name;pv.currentTime=A+SEG*.6;};im.src=url;}
+  else if(f.type.startsWith('video/')||/\.(mp4|webm|mov)$/i.test(f.name)){uv.src=url;uv.onloadedmetadata=()=>{let d=uv.duration;
+      if(!isFinite(d)){uv.currentTime=1e6;uv.ondurationchange=()=>{uv.ondurationchange=null;uv.currentTime=0;init(uv.duration);};return;}init(d);};
+    const init=d=>{user={kind:'vid',url};const mx=Math.max(0,d-SEG);$('off').max=mx.toFixed(2);$('off').value=mx.toFixed(2);$('offv').textContent='('+mx.toFixed(2)+'초부터)';$('offRow').style.display='';$('offHint').style.display='';
+      $('fname').textContent='영상: '+f.name+' · '+d.toFixed(1)+'초'+(d<SEG?' (3.8초보다 짧아서 마지막 장면이 멈춰 보여요)':'');pv.currentTime=A+SEG*.6;};}
+  else $('fname').textContent='영상이나 이미지 파일만 넣을 수 있어요.';}
+$('pick').onclick=()=>$('fIn').click();$('fIn').onchange=e=>{setFile(e.target.files[0]);e.target.value='';};
+$('clear').onclick=()=>{user=null;uv.removeAttribute('src');uv.load();$('fname').textContent='아직 넣은 파일이 없어요. (지금은 원래 {user} 장면이 나와요)';draw();};
+const dz=$('drop');['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('over')));
+dz.addEventListener('drop',e=>{e.preventDefault();setFile(e.dataTransfer.files[0]);});cv.addEventListener('dragover',e=>e.preventDefault());cv.addEventListener('drop',e=>{e.preventDefault();setFile(e.dataTransfer.files[0]);});
+// recording
+function pickType(){const L=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.640028,opus','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];return L.find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||'';}
+$('rec').onclick=()=>{if(recState)return;if(!window.MediaRecorder||!cv.captureStream){$('recInfo').textContent='이 브라우저는 영상 저장을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요.';return;}
+  audio();if(ac&&ac.state==='suspended')ac.resume();pause();
+  const vs=cv.captureStream(30),tracks=[...vs.getVideoTracks()];if(dest)tracks.push(...dest.stream.getAudioTracks());
+  const stream=new MediaStream(tracks),type=pickType(),rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:12e6}:{videoBitsPerSecond:12e6}),chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{const mt=rec.mimeType||type||'video/webm',ext=mt.includes('mp4')?'mp4':'webm',b=new Blob(chunks,{type:mt}),FN='zomdol-promo-'+(user?'mycard':'original')+'.'+ext;lastVid={b,FN};
+    const u=URL.createObjectURL(b);$('outV').src=u;$('dl').href=u;$('dl').download=FN;$('mInfo').textContent=FN+' · '+(b.size/1048576).toFixed(1)+'MB';$('modal').classList.add('on');
+    if(dlNs)dlNs.save({filename:FN,data:b}).catch(()=>{});$('rec').disabled=false;$('rec').textContent='● 홍보 영상 저장';$('recInfo').classList.remove('rec');$('recInfo').textContent='저장이 끝났어요.';};
+  recState={rec};$('rec').disabled=true;$('rec').textContent='저장 중…';$('recInfo').classList.add('rec');$('recInfo').textContent='저장 중이에요. 영상이 끝날 때까지(약 1분 19초) 이 탭을 앞에 둔 채 기다려 주세요.';
+  pv.currentTime=0;const go=()=>{pv.removeEventListener('seeked',go);rec.start(250);pv.play().then(()=>{$('play').textContent='❚❚ 멈춤';requestAnimationFrame(tick);}).catch(()=>{});};pv.addEventListener('seeked',go);};
+function finishRec(){const r=recState.rec;recState=null;setTimeout(()=>{try{r.stop();}catch(_){}},300);}
+$('dl').onclick=e=>{if(dlNs){e.preventDefault();if(lastVid)dlNs.save({filename:lastVid.FN,data:lastVid.b}).catch(()=>{});}};
+$('closeM').onclick=()=>{$('modal').classList.remove('on');$('outV').pause();};$('modal').onclick=e=>{if(e.target.id==='modal'){$('modal').classList.remove('on');$('outV').pause();}};
+$('offRow').style.display='none';$('offHint').style.display='none';draw();
+try{if(window.parent!==window){const post=()=>{try{parent.postMessage({zomdolSpliceH:document.documentElement.scrollHeight},'*')}catch(_){}};new ResizeObserver(post).observe(document.body);addEventListener('load',post);post();}}catch(_){}
+}
+</script>
+</body>
+</html>
